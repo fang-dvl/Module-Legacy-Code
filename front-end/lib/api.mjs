@@ -1,5 +1,8 @@
 import {state} from "../index.mjs";
 import {handleErrorDialog} from "../components/error.mjs";
+import { MAX_BLOOM_LENGTH } from "./constants.mjs";
+
+
 
 // === ABOUT THE STATE
 // state gives you these two functions only
@@ -194,10 +197,18 @@ async function getBloomsByHashtag(hashtag) {
 }
 
 async function postBloom(content) {
+  // Check client-side length first
+  if (content.length>MAX_BLOOM_LENGTH){
+    handleErrorDialog(
+      new Error(`Bloom must be ${MAX_BLOOM_LENGTH} characters or less`),
+    );
+    return { success: false };
+
+  }
   try {
     const data = await _apiRequest("/bloom", {
       method: "POST",
-      body: JSON.stringify({content}),
+      body: JSON.stringify({ content }),
     });
 
     if (data.success) {
@@ -208,7 +219,7 @@ async function postBloom(content) {
     return data;
   } catch (error) {
     // Error already handled by _apiRequest
-    return {success: false};
+    return { success: false };
   }
 }
 
