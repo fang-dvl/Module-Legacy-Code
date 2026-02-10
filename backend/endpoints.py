@@ -18,6 +18,7 @@ from flask_jwt_extended import (
 from datetime import timedelta
 
 MINIMUM_PASSWORD_LENGTH = 5
+MAX_BLOOM_LENGTH = 280
 
 
 def login():
@@ -155,10 +156,20 @@ def send_bloom():
     type_check_error = verify_request_fields({"content": str})
     if type_check_error is not None:
         return type_check_error
+    
+    content = request.json["content"]
+
+    if len(content) > MAX_BLOOM_LENGTH:
+        return jsonify(
+            {
+                "success": False, 
+                "message": f"Bloom content can't be more than {MAX_BLOOM_LENGTH} characters"
+            }
+        ), 400
 
     user = get_current_user()
 
-    blooms.add_bloom(sender=user, content=request.json["content"])
+    blooms.add_bloom(sender=user, content=content)
 
     return jsonify(
         {
@@ -197,6 +208,10 @@ def home_timeline():
 
     # Combine own blooms with followed blooms
     all_blooms = followed_blooms + own_blooms
+    all_blooms = [
+    bloom for bloom in all_blooms
+    if len(bloom.content) <= MAX_BLOOM_LENGTH
+]
 
     # Sort by timestamp (newest first)
     sorted_blooms = list(
