@@ -19,6 +19,7 @@ import {createBloom} from "../components/bloom.mjs";
 
 // Home view - logged in or not
 function homeView() {
+
   destroy();
 
   if (state.isLoggedIn) {
