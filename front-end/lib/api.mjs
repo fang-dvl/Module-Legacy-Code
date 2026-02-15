@@ -35,7 +35,7 @@ async function _apiRequest(endpoint, options = {}) {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       const error = new Error(
-        errorData.message || `API error: ${response.status}`
+        errorData.message || `API error: ${response.status}`,
       );
       error.status = response.status;
 
@@ -149,6 +149,13 @@ async function getBloom(bloomId) {
   return bloom;
 }
 
+//this function doesn't update state as getBloom does
+async function fetchBloomData(bloomId) {
+  const endpoint = `/bloom/${bloomId}`;
+  const bloom = await _apiRequest(endpoint);
+  return bloom;
+}
+
 async function getBlooms(username) {
   const endpoint = username ? `/blooms/${username}` : "/home";
 
@@ -210,6 +217,19 @@ async function postBloom(content) {
     // Error already handled by _apiRequest
     return {success: false};
   }
+}
+
+async function postRebloom(originalId) {
+  try {
+    const data = await _apiRequest(`/rebloom`, {
+      method: "POST",
+      body: JSON.stringify({id: originalId}),
+    });
+    if (data.success) {
+      await getBlooms();
+      await getProfile(state.currentUser);
+    }
+  } catch (error) {}
 }
 
 // ======= USER methods
@@ -289,9 +309,11 @@ const apiService = {
 
   // Bloom methods
   getBloom,
+  fetchBloomData,
   getBlooms,
   postBloom,
   getBloomsByHashtag,
+  postRebloom,
 
   // User methods
   getProfile,
