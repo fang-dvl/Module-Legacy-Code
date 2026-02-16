@@ -1,6 +1,6 @@
 from typing import Dict, Union
 from data import blooms
-from data.follows import follow, get_followed_usernames, get_inverse_followed_usernames
+from data.follows import follow, get_followed_usernames, get_inverse_followed_usernames, unfollow
 from data.users import (
     UserRegistrationError,
     get_suggested_follows,
@@ -226,6 +226,24 @@ def suggested_follows(limit_str):
         for username in get_suggested_follows(current_user, limit_int)
     ]
     return jsonify(suggestions)
+
+
+@jwt_required()
+def send_rebloom():
+    user = get_current_user()
+    bloom_id = request.json["id"]
+    try:
+        id_int = int(bloom_id)
+    except ValueError:
+        return make_response((f"Invalid bloom id", 400))
+    blooms.add_rebloom(sender=user, id=id_int)
+
+    return jsonify(
+        {
+            "success": True,
+        }
+    )
+
 
 
 def hashtag(hashtag):
