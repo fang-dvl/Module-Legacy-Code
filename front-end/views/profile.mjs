@@ -1,4 +1,4 @@
-import {renderEach, renderOne, destroy} from "../lib/render.mjs";
+import { renderEach, renderOne, destroy } from "../lib/render.mjs";
 import {
   apiService,
   state,
@@ -7,42 +7,47 @@ import {
   getProfileContainer,
   getTimelineContainer,
 } from "../index.mjs";
-import {createLogin, handleLogin} from "../components/login.mjs";
-import {createLogout, handleLogout} from "../components/logout.mjs";
-import {createProfile, handleFollow} from "../components/profile.mjs";
-import {createBloom} from "../components/bloom.mjs";
+import { createLogin } from "../components/login.mjs";
+import { createLogout } from "../components/logout.mjs";
+import { createProfile } from "../components/profile.mjs";
+import { createBloom } from "../components/bloom.mjs";
 
-// Profile view - just this person's blooms and their profile
 function profileView(username) {
+  // Clear previous view
   destroy();
 
-  const existingProfile = state.profiles.find((p) => p.username === username);
+  // Check if profile already exists in state
+  const existingProfile = state.profiles.find(
+    (p) => p.username === username
+  );
 
-  // Only fetch profile if we don't have it or if it's incomplete
+  // Fetch profile if missing or incomplete
   if (!existingProfile || !existingProfile.recent_blooms) {
     apiService.getProfile(username);
   }
 
+  // Render logout button if logged in
   renderOne(
     state.isLoggedIn,
     getLogoutContainer(),
     "logout-template",
     createLogout
   );
-  document
-    .querySelector("[data-action='logout']")
-    ?.addEventListener("click", handleLogout);
+
+  // Render login form if logged out
   renderOne(
     state.isLoggedIn,
     getLoginContainer(),
     "login-template",
     createLogin
   );
-  document
-    .querySelector("[data-action='login']")
-    ?.addEventListener("click", handleLogin);
 
-  const profileData = state.profiles.find((p) => p.username === username);
+  // Get profile data from state
+  const profileData = state.profiles.find(
+    (p) => p.username === username
+  );
+
+  // Render profile and blooms if data exists
   if (profileData) {
     renderOne(
       {
@@ -54,6 +59,7 @@ function profileView(username) {
       "profile-template",
       createProfile
     );
+
     renderEach(
       profileData.recent_blooms || [],
       getTimelineContainer(),
@@ -63,4 +69,4 @@ function profileView(username) {
   }
 }
 
-export {profileView};
+export { profileView };
