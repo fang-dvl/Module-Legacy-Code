@@ -14,10 +14,13 @@ import {createHeading} from "../components/heading.mjs";
 
 // Hashtag view: show all tweets containing this tag
 
-function hashtagView(hashtag) {
-  destroy();
+async function hashtagView(hashtag) {
+  const normalizedHashtag = hashtag.startsWith("#") ? hashtag : `#${hashtag}`;
+  if (state.currentHashtag !== normalizedHashtag) {
+    await apiService.getBloomsByHashtag(hashtag);
+  }
 
-  apiService.getBloomsByHashtag(hashtag);
+  destroy();
 
   renderOne(
     state.isLoggedIn,
