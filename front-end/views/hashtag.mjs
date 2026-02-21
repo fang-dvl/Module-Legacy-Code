@@ -14,10 +14,15 @@ import {createHeading} from "../components/heading.mjs";
 
 // Hashtag view: show all tweets containing this tag
 
-function hashtagView(hashtag) {
-  destroy();
-
-  apiService.getBloomsByHashtag(hashtag);
+ function hashtagView(hashtag) {
+  destroy();// Tear down any previously rendered view before drawing this one.
+   const formattedHashtag = hashtag.startsWith('#') ? hashtag : `#${hashtag}`;// Ensure the hashtag always has a leading '#' so comparisons are reliable.
+  
+   if (state.currentHashtag !== formattedHashtag) {
+    apiService.getBloomsByHashtag(formattedHashtag); 
+  }
+ 
+ 
 
   renderOne(
     state.isLoggedIn,
@@ -50,6 +55,6 @@ function hashtagView(hashtag) {
     "bloom-template",
     createBloom
   );
-}
 
+ }
 export {hashtagView};
