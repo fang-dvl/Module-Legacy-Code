@@ -27,6 +27,7 @@ async function handleBloomSubmit(event) {
   const textarea = form.querySelector("textarea");
   const content = textarea.value.trim();
 
+
   try {
     // Make form inert while we call the back end
     form.inert = true;
