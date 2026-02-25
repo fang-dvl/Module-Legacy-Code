@@ -10,8 +10,14 @@ CREATE TABLE blooms (
     id BIGSERIAL NOT NULL PRIMARY KEY,
     sender_id INT NOT NULL REFERENCES users(id),
     content TEXT NOT NULL,
-    send_timestamp TIMESTAMP NOT NULL
+    send_timestamp TIMESTAMP NOT NULL,
+    rebloom_from BIGINT REFERENCES blooms(id),
+    rebloom_by INT REFERENCES users(id)
 );
+
+CREATE UNIQUE INDEX unique_rebloom
+ON blooms (rebloom_from, rebloom_by)
+WHERE rebloom_from IS NOT NULL;
 
 CREATE TABLE follows (
     id SERIAL PRIMARY KEY,

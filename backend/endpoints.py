@@ -167,6 +167,37 @@ def send_bloom():
     )
 
 
+@jwt_required()
+def send_rebloom():
+    type_check_error = verify_request_fields({"bloom_id": int})
+    if type_check_error is not None:
+        return type_check_error
+    
+    current_user = get_current_user()
+    bloom_id = request.json["bloom_id"]
+
+    try:
+        blooms.add_rebloom(
+            rebloomer=current_user,
+            original_bloom_id=bloom_id
+        )
+    except ValueError as error:
+        return make_response({"success": False, "message": str(error)}, 400)
+    
+    return jsonify({
+        "success": True,
+    })
+
+@jwt_required(optional=True)
+def get_rebloomers(id_str):
+    try:
+        bloom_id = int(id_str)
+    except ValueError:
+        return make_response((f"Invalid bloom id", 400))
+    
+    rebloomers = blooms.get_rebloomers_for_bloom(bloom_id)
+    return jsonify(rebloomers)
+
 def get_bloom(id_str):
     try:
         id_int = int(id_str)
