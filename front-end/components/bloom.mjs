@@ -1,3 +1,5 @@
+import { apiService } from "../index.mjs";
+
 /**
  * Create a bloom component
  * @param {string} template - The ID of the template to clone
@@ -7,7 +9,8 @@
  * {"id": Number,
  * "sender": username,
  * "content": "string from textarea",
- * "sent_timestamp": "datetime as ISO 8601 formatted string"}
+ * "sent_timestamp": "datetime as ISO 8601 formatted string"},
+ * "original_bloom_id": "id of the rebloomed post"
 
  */
 const createBloom = (template, bloom) => {
@@ -20,8 +23,12 @@ const createBloom = (template, bloom) => {
   const bloomTime = bloomFrag.querySelector("[data-time]");
   const bloomTimeLink = bloomFrag.querySelector("a:has(> [data-time])");
   const bloomContent = bloomFrag.querySelector("[data-content]");
+  const rebloomButtonEl = bloomFrag.querySelector(
+    "[data-action='share-bloom']"
+  );
+  const rebloomCountEl = bloomFrag.querySelector("[data-rebloom-count]");
+  const rebloomInfoEl = bloomFrag.querySelector("[data-rebloom-info]");
 
-  bloomArticle.setAttribute("data-bloom-id", bloom.id);
   bloomUsername.setAttribute("href", `/profile/${bloom.sender}`);
   bloomUsername.textContent = bloom.sender;
   bloomTime.textContent = _formatTimestamp(bloom.sent_timestamp);
@@ -30,6 +37,27 @@ const createBloom = (template, bloom) => {
     ...bloomParser.parseFromString(_formatHashtags(bloom.content), "text/html")
       .body.childNodes
   );
+
+  rebloomCountEl.textContent = `Rebloomed ${bloom.reblooms_count} times`;
+  rebloomCountEl.hidden = bloom.reblooms_count === 0;
+  rebloomButtonEl.setAttribute("data-id", bloom.id || "");
+  rebloomButtonEl.addEventListener("click", handleRebloom);
+  rebloomInfoEl.hidden = bloom.original_bloom_id === null;
+
+  if (bloom.original_bloom_id !== null) {
+    apiService
+      // I had to write another fetch, because getBloom update state, which is causing recursion if I use it here
+      .fetchBloomData(bloom.original_bloom_id)
+      .then((originalBloom) => {
+        const timeStamp = _formatTimestamp(originalBloom.sent_timestamp);
+        rebloomInfoEl.replaceChildren();
+        const arrow = document.createTextNode("↪");
+        const text = document.createTextNode(`Rebloom of ${originalBloom.sender}'s post, posted ${timeStamp} ago`);
+        rebloomInfoEl.append(arrow, text);
+
+      });
+      
+  }
 
   return bloomFrag;
 };
@@ -84,4 +112,20 @@ function _formatTimestamp(timestamp) {
   }
 }
 
-export {createBloom};
+async function handleRebloom(event) {
+  const button = event.target;
+  const id = button.getAttribute("data-id");
+  if (!id) return;
+  try {
+    await apiService.postRebloom(id);
+    const bloomArticle = button.closest("[data-bloom]");
+    const rebloomCountEl = bloomArticle.querySelector("[data-rebloom-count]");
+    let currentCount = parseInt(rebloomCountEl.textContent.replace(/\D/g, "")) || 0;
+    currentCount += 1;
+    rebloomCountEl.textContent = `Rebloomed ${currentCount} times`;
+    rebloomCountEl.hidden = currentCount === 0;
+  } catch (err) {
+    console.error("Failed to rebloom:", err);
+  }
+}
+export { createBloom, handleRebloom };

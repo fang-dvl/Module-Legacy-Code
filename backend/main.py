@@ -14,8 +14,9 @@ from endpoints import (
     send_bloom,
     suggested_follows,
     user_blooms,
+    update_rebloom_counter,
+    send_rebloom,
 )
-
 from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
@@ -60,6 +61,7 @@ def main():
     app.add_url_rule("/bloom/<id_str>", methods=["GET"], view_func=get_bloom)
     app.add_url_rule("/blooms/<profile_username>", view_func=user_blooms)
     app.add_url_rule("/hashtag/<hashtag>", view_func=hashtag)
+    app.add_url_rule("/rebloom", methods=["POST"], view_func=send_rebloom)
 
     app.run(host="0.0.0.0", port="3000", debug=True)
 
