@@ -150,22 +150,45 @@ def do_follow():
     )
 
 
+MAX_BLOOM_LENGTH = 280
+
+def normalize_message(message: str, max_length=MAX_BLOOM_LENGTH) -> str:
+
+    normalized = message.strip()
+
+    if not normalized:
+        raise ValueError("Message cannot be empty.")
+
+    if len(normalized) > max_length:
+        raise ValueError(f"Content exceeds {max_length} characters.")
+
+    return normalized
+
+
 @jwt_required()
 def send_bloom():
     type_check_error = verify_request_fields({"content": str})
     if type_check_error is not None:
         return type_check_error
 
+    content = request.json["content"]
     user = get_current_user()
 
-    blooms.add_bloom(sender=user, content=request.json["content"])
+    try:
+        normalized_content = normalize_message(content)
+    except ValueError as error:
+        return jsonify({
+            "success": False,
+            "error": str(error)
+        }), 400
+
+    blooms.add_bloom(sender=user, content=normalized_content)
 
     return jsonify(
         {
             "success": True,
         }
     )
-
 
 def get_bloom(id_str):
     try:
