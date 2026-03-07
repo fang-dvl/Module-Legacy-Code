@@ -14,6 +14,7 @@ from endpoints import (
     send_bloom,
     suggested_follows,
     user_blooms,
+    rebloom,
 )
 
 from dotenv import load_dotenv
@@ -29,13 +30,13 @@ def main():
 
     app.json = CustomJsonProvider(app)
 
-    # Configure CORS to handle preflight requests
+    # Configure CORS: with credentials, browser requires a specific origin (not *)
     CORS(
         app,
         supports_credentials=True,
         resources={
             r"/*": {
-                "origins": "*",
+                "origins": ["http://localhost:8000", "http://127.0.0.1:8000"],
                 "allow_headers": ["Content-Type", "Authorization"],
                 "methods": ["GET", "POST", "OPTIONS"],
             }
@@ -59,6 +60,8 @@ def main():
     app.add_url_rule("/bloom", methods=["POST"], view_func=send_bloom)
     app.add_url_rule("/bloom/<id_str>", methods=["GET"], view_func=get_bloom)
     app.add_url_rule("/blooms/<profile_username>", view_func=user_blooms)
+    app.add_url_rule("/rebloom/<id_str>", methods=["POST"], view_func=rebloom)
+
     app.add_url_rule("/hashtag/<hashtag>", view_func=hashtag)
 
     app.run(host="0.0.0.0", port="3000", debug=True)
