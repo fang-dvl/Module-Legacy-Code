@@ -1,4 +1,7 @@
 import {renderEach, renderOne, destroy} from "../lib/render.mjs";
+import { createBloomWithRebloom } from "../components/timeline.mjs";
+import { apiService } from '../lib/api.mjs'; 
+
 import {
   state,
   getLogoutContainer,
@@ -17,6 +20,33 @@ import {
 } from "../components/bloom-form.mjs";
 import {createBloom} from "../components/bloom.mjs";
 
+function setupRebloomListener() {
+  const container = document.getElementById("timeline-container");
+
+  if (!container) return;
+
+  container.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-action='rebloom']");
+    if (!button) return;
+
+    const bloomElement = button.closest("[data-bloom]");
+    const bloomId = bloomElement?.dataset.bloomId;
+    if (!bloomId) return;
+
+    try {
+      const result = await apiService.rebloom(bloomId);
+
+      if (result.success) {
+        await apiService.getBlooms();
+        await apiService.getProfile(state.currentUser);
+        homeView();
+      }
+    } catch (err) {
+      console.error("Error reblooming:", err);
+    }
+  });
+}
+
 // Home view - logged in or not
 function homeView() {
   destroy();
@@ -24,31 +54,35 @@ function homeView() {
   if (state.isLoggedIn) {
     renderOne(
       {
-        profileData: state.profiles.find((p) => p.username === state.currentUser),
+        profileData: state.profiles.find(
+          (p) => p.username === state.currentUser,
+        ),
         whoToFollow: state.whoToFollow,
         isLoggedIn: state.isLoggedIn,
       },
       getProfileContainer(),
       "profile-template",
-      createProfile
+      createProfile,
     );
     renderEach(
       state.timelineBlooms,
       getTimelineContainer(),
       "bloom-template",
-      createBloom
+      createBloomWithRebloom,
     );
+    
+    
     renderOne(
       state.isLoggedIn,
       getBloomFormContainer(),
       "bloom-form-template",
-      createBloomForm
+      createBloomForm,
     );
     renderOne(
       state.isLoggedIn,
       getLogoutContainer(),
       "logout-template",
-      createLogout
+      createLogout,
     );
     document
       .querySelector("[data-action='logout']")
@@ -70,3 +104,4 @@ function homeView() {
   }
 }
 export {homeView};
+setupRebloomListener();
