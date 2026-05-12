@@ -46,7 +46,6 @@ def get_user(username: str) -> Optional[User]:
             password_scrypt=bytes(password_scrypt),
         )
 
-
 def get_suggested_follows(following_user: User, limit: int) -> List[str]:
     with db_cursor() as cur:
         cur.execute(
