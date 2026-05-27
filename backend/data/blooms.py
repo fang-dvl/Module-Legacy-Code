@@ -13,6 +13,10 @@ class Bloom:
     sender: User
     content: str
     sent_timestamp: datetime.datetime
+    rebloomed_by: Optional[str] = None
+    rebloom_timestamp: Optional[datetime.datetime] = None
+    rebloom_count: int = 0
+
 
 
 def add_bloom(*, sender: User, content: str) -> Bloom:
@@ -140,3 +144,38 @@ def make_limit_clause(limit: Optional[int], kwargs: Dict[Any, Any]) -> str:
     else:
         limit_clause = ""
     return limit_clause
+
+
+def add_rebloom(*, bloom_id: int, rebloomer: User):
+    with db_cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO reblooms (
+                bloom_id,
+                rebloomer_id,
+                rebloom_timestamp
+            )
+            VALUES (
+                %(bloom_id)s,
+                %(rebloomer_id)s,
+                %(timestamp)s
+            )
+            ON CONFLICT DO NOTHING
+            """,
+            dict(
+                bloom_id=bloom_id,
+                rebloomer_id=rebloomer.id,
+                timestamp=datetime.datetime.now(datetime.UTC),
+            ),
+        )
+
+
+
+def get_rebloom_count(bloom_id: int) -> int:
+    with db_cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) FROM reblooms WHERE bloom_id = %s",
+            (bloom_id,),
+        )
+
+        return cur.fetchone()[0]

@@ -167,6 +167,35 @@ def send_bloom():
     )
 
 
+@jwt_required()
+def rebloom(bloom_id):
+    current_user = get_current_user()
+
+    original_bloom = blooms.get_bloom(int(bloom_id))
+
+    if original_bloom is None:
+        return make_response(
+            jsonify({
+                "success": False,
+                "message": "Bloom not found"
+            }),
+            404,
+        )
+
+    blooms.add_rebloom(
+        bloom_id=int(bloom_id),
+        rebloomer=current_user,
+    )
+
+    rebloom_count = blooms.get_rebloom_count(int(bloom_id))
+
+    return jsonify({
+        "success": True,
+        "rebloom_count": rebloom_count,
+    })
+
+
+
 def get_bloom(id_str):
     try:
         id_int = int(id_str)
@@ -245,3 +274,5 @@ def verify_request_fields(names_to_types: Dict[str, type]) -> Union[Response, No
                 )
             )
     return None
+
+

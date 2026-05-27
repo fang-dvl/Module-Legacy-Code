@@ -1,4 +1,5 @@
 import {renderEach, renderOne, destroy} from "../lib/render.mjs";
+import { apiService } from "../lib/api.mjs";
 import {
   state,
   getLogoutContainer,
@@ -38,6 +39,25 @@ function homeView() {
       "bloom-template",
       createBloom
     );
+
+    document.querySelectorAll("[data-action='rebloom']").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const bloomArticle = button.closest("[data-bloom]");
+        const bloomId = bloomArticle.getAttribute("data-bloom-id");
+
+        try {
+          const data = await apiService.rebloom(bloomId);
+          const counter = button.querySelector("[data-rebloom-count]");
+          let count = parseInt(counter.textContent) || 0;
+          counter.textContent = data.rebloom_count ?? count + 1;
+        } catch (error) {
+          console.error("Unable to rebloom:", error);
+        }
+
+      });
+
+    });
+
     renderOne(
       state.isLoggedIn,
       getBloomFormContainer(),
