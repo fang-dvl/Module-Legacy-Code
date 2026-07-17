@@ -20,6 +20,19 @@ def follow(follower: User, followee: User):
             # Already following - treat as idempotent request.
             pass
 
+def unfollow(follower, followee):
+    with db_cursor() as cur:
+        cur.execute(
+            """
+            DELETE FROM follows
+            WHERE follower = %(follower)s
+            AND followee = %(followee)s
+            """,
+            {
+                "follower": follower.id,
+                "followee": followee.id,
+            },
+        )
 
 def get_followed_usernames(follower: User) -> List[str]:
     """get_followed_usernames returns a list of usernames followee follows."""
