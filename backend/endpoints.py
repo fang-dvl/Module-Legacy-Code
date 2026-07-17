@@ -1,6 +1,11 @@
 from typing import Dict, Union
 from data import blooms
-from data.follows import follow, get_followed_usernames, get_inverse_followed_usernames
+from data.follows import (
+    follow,
+    unfollow,
+    get_followed_usernames,
+    get_inverse_followed_usernames,
+)
 from data.users import (
     UserRegistrationError,
     get_suggested_follows,
@@ -149,16 +154,24 @@ def do_follow():
         }
     )
 
-
 @jwt_required()
-def send_bloom():
-    type_check_error = verify_request_fields({"content": str})
+def do_unfollow():
+    type_check_error = verify_request_fields({"follow_username": str})
     if type_check_error is not None:
         return type_check_error
 
-    user = get_current_user()
+    current_user = get_current_user()
 
-    blooms.add_bloom(sender=user, content=request.json["content"])
+    username = request.json["follow_username"]
+
+    unfollow_user = get_user(username)
+
+    if unfollow_user is None:
+        return make_response(
+            (f"Cannot unfollow {username} - user does not exist", 404)
+        )
+
+    unfollow(current_user, unfollow_user)
 
     return jsonify(
         {
@@ -166,6 +179,43 @@ def send_bloom():
         }
     )
 
+
+@jwt_required()
+def send_bloom():
+    type_check_error = verify_request_fields({"content": str})
+    if type_check_error is not None:
+        return type_check_error
+
+    content = request.json["content"]
+    if len(content) > 280:
+        return make_response(("Bloom content exceeds 280 characters", 400))
+
+    user = get_current_user()
+
+    blooms.add_bloom(sender=user, content=content)
+
+    return jsonify(
+        {
+            "success": True,
+        }
+    )
+
+@jwt_required()
+def rebloom():
+    type_check_error = verify_request_fields({"bloom_id": int})
+    if type_check_error is not None:
+        return type_check_error
+
+    blooms.rebloom(
+        sender=get_current_user(),
+        bloom_id=request.json["bloom_id"],
+    )
+
+    return jsonify(
+        {
+            "success": True,
+        }
+    )
 
 def get_bloom(id_str):
     try:
