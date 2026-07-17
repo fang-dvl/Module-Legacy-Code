@@ -17,7 +17,10 @@ import {createHeading} from "../components/heading.mjs";
 function hashtagView(hashtag) {
   destroy();
 
-  apiService.getBloomsByHashtag(hashtag);
+  const normalizedTag = hashtag.startsWith("#") ? hashtag : `#${hashtag}`;
+  if (state.currentHashtag !== normalizedTag) {
+    apiService.getBloomsByHashtag(hashtag);
+  }
 
   renderOne(
     state.isLoggedIn,
@@ -37,7 +40,6 @@ function hashtagView(hashtag) {
   document
     .querySelector("[data-form='login']")
     ?.addEventListener("submit", handleLogin);
-
   renderOne(
     state.currentHashtag,
     getHeadingContainer(),
