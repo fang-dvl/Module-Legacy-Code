@@ -170,6 +170,22 @@ def send_bloom():
         }
     )
 
+@jwt_required()
+def rebloom():
+    type_check_error = verify_request_fields({"bloom_id": int})
+    if type_check_error is not None:
+        return type_check_error
+
+    blooms.rebloom(
+        sender=get_current_user(),
+        bloom_id=request.json["bloom_id"],
+    )
+
+    return jsonify(
+        {
+            "success": True,
+        }
+    )
 
 def get_bloom(id_str):
     try:
